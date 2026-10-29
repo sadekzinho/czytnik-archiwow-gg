@@ -1,0 +1,9 @@
+# Prywatne dane — nigdy nie trafiają do repozytorium
+*.dat
+*.db
+kontakty*.txt
+wspomnienia*.json
+linki_status.json
+archiwum_gg*.html
+*.png
+__pycache__/

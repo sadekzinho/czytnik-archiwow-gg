@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Blokada sieci: ta strona nie może niczego pobrać ani wysłać do internetu (connect-src 'none' i reszta).
+     Działa tylko to, co jest w tym jednym pliku, a obrazki z archiwum pokazywane są z pamięci przeglądarki. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Czytnik archiwum Gadu-Gadu</title>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<main class="start" id="start">
+  <div class="start-inner">
+    <div class="start-head">
+      <div class="brand-logo" id="start-logo"></div>
+      <div><h1 class="t-headline">Czytnik archiwum Gadu-Gadu</h1>
+        <div class="muted">Twoje stare rozmowy z GG 6 i GG 7 — z wyszukiwarką, statystykami i wspomnieniami</div></div>
+    </div>
+
+    <section class="card start-card" id="drop" aria-labelledby="open-title">
+      <h2 class="t-title-l" id="open-title">Otwórz swoje archiwum</h2>
+      <p>Wskaż folder Gadu-Gadu (albo folder z kopią starego dysku). Czytnik sam znajdzie w nim pliki <code>archives.dat</code>.</p>
+      <div class="row wrap">
+        <button class="btn filled" id="pick-folder" type="button"></button>
+        <button class="btn outlined" id="pick-file" type="button"></button>
+      </div>
+      <p class="t-body-s muted">Możesz też przeciągnąć folder albo plik na to okno.</p>
+      <input type="file" id="folder-input" webkitdirectory multiple hidden>
+      <input type="file" id="file-input" multiple hidden>
+      <div id="start-status" aria-live="polite"></div>
+    </section>
+
+    <section class="card filled start-card privacy" aria-labelledby="privacy-title">
+      <div class="row"><span id="privacy-icon"></span><h2 class="t-title-m" id="privacy-title">Twoje rozmowy nie opuszczają komputera</h2></div>
+      <ul>
+        <li>Wszystko dzieje się w tej karcie przeglądarki, na Twoim komputerze. Nic nie jest wysyłane na żaden serwer.</li>
+        <li>Strona ma wbudowaną blokadę: przeglądarka nie pozwala jej łączyć się z internetem — niczego nie pobiera ani nie wysyła.</li>
+        <li>Łatwo to sprawdzić: wyłącz internet i otwórz ten plik — działa dokładnie tak samo.</li>
+        <li>Plik archiwum jest tylko czytany, nic w nim nie jest zmieniane.</li>
+        <li>Kod czytnika jest otwarty — każdy może sprawdzić, co robi.</li>
+      </ul>
+      <p class="t-body-s muted">Internet jest potrzebny tylko wtedy, gdy sam klikniesz link z dawnej rozmowy — otwiera się on w nowej karcie.</p>
+    </section>
+
+    <details class="card start-card">
+      <summary class="t-title-m">Gdzie szukać archiwum?</summary>
+      <ul>
+        <li>GG 6 i GG 7 zapisywały historię w pliku <code>archives.dat</code>, w podfolderze nazwanym Twoim numerem GG, np. <code>Gadu-Gadu\1234567\archives.dat</code>.</li>
+        <li>Ten folder bywał w <code>C:\Program Files\Gadu-Gadu</code> albo w folderze danych użytkownika Windows (<code>Dane aplikacji</code> / <code>AppData</code>). Najprościej wskazać cały folder Gadu-Gadu albo kopię starego dysku.</li>
+        <li>Jeśli w folderze jest kilka archiwów (kilka numerów GG), czytnik pozwoli wybrać jedno.</li>
+        <li>Nowsze wersje (GG 8 i późniejsze) używały innego formatu — tych czytnik nie obsługuje.</li>
+      </ul>
+      <h3 class="t-title-s">Nazwy kontaktów</h3>
+      <p>Archiwum zawiera tylko numery GG. Nazwy możesz nadać w czytniku (ołówek w nagłówku rozmowy) — zapamięta je ta przeglądarka.
+        Jeśli obok <code>archives.dat</code> leży plik <code>kontakty.txt</code> z liniami <code>numer=nazwa</code> albo eksport listy kontaktów GG, czytnik użyje go automatycznie.</p>
+    </details>
+  </div>
+</main>
+<div class="app" id="app" hidden>
+<header class="appbar">
+  <button class="icon-btn only-mobile" id="menu-btn" aria-label="Menu"></button>
+  <div class="brand">
+    <div class="brand-logo" id="brand-logo"></div>
+    <div><h1>Archiwum Gadu-Gadu</h1><div class="t-body-s" id="stats-line"></div></div>
+  </div>
+  <label class="search">
+    <span id="search-icon"></span>
+    <input id="q" type="text" enterkeyhint="search" placeholder="Szukaj w wiadomościach" autocomplete="off" aria-label="Szukaj w wiadomościach">
+    <button class="icon-btn" id="q-clear" hidden aria-label="Wyczyść wyszukiwanie"></button>
+  </label>
+  <span class="spacer"></span>
+  <button class="icon-btn" id="open-other" aria-label="Otwórz inne archiwum" title="Otwórz inne archiwum"></button>
+  <button class="icon-btn" id="theme-btn" aria-label="Przełącz jasny i ciemny motyw" title="Jasny / ciemny motyw"></button>
+</header>
+<div class="shell">
+  <nav class="rail" id="rail" aria-label="Sekcje"></nav>
+  <main class="view" id="view"></main>
+</div>
+</div>
+<div class="scrim" id="scrim" hidden></div>
+<dialog id="rename">
+  <form id="rename-form">
+    <h3 class="t-headline">Nazwa kontaktu</h3>
+    <p id="rename-uin"></p>
+    <input class="field" id="rename-input" placeholder="np. Zosia z liceum" aria-label="Nazwa kontaktu">
+    <div class="dialog-actions">
+      <button type="button" class="btn text" id="rename-cancel">Anuluj</button>
+      <button type="submit" class="btn text">Zapisz</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="lightbox">
+  <img alt="">
+  <div class="dialog-actions">
+    <button type="button" class="btn text" id="lb-open">Pokaż w rozmowie</button>
+    <button type="button" class="btn text" id="lb-close">Zamknij</button>
+  </div>
+</dialog>
+<div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+<div class="book" id="book" hidden></div>
+<script>/*__JS__*/</script>
+</body>
+</html>
