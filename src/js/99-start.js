@@ -9,7 +9,7 @@ $('#rail').addEventListener('click', e => {
 $('#menu-btn').innerHTML = icon('menu');
 $('#menu-btn').addEventListener('click', () => { document.body.classList.add('nav-open'); $('#scrim').hidden = false; });
 $('#scrim').addEventListener('click', () => { document.body.classList.remove('nav-open'); $('#scrim').hidden = true; });
-$('#brand-logo').innerHTML = icon('sun');
+$('#brand-logo').innerHTML = icon('history');
 $('#search-icon').innerHTML = icon('search');
 $('#q-clear').innerHTML = icon('close');
 {

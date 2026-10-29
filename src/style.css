@@ -410,3 +410,4 @@ dialog .field{width:100%;height:48px;font-size:16px}
 .pick-list{margin-top:12px}
 .pick-list .lrow{width:100%;border:0;border-bottom:1px solid var(--outline-variant);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .pick-list .lrow:hover{background:color-mix(in srgb,var(--on-surface) 6%,transparent)}
+.legal{margin:8px 4px 0;line-height:18px}

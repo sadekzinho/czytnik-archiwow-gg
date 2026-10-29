@@ -7,7 +7,7 @@
      Działa tylko to, co jest w tym jednym pliku, a obrazki z archiwum pokazywane są z pamięci przeglądarki. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
-<title>Czytnik archiwum Gadu-Gadu</title>
+<title>Czytnik starych archiwów GG (nieoficjalny)</title>
 <style>/* Archiwum Gadu-Gadu — Material Design 3, jasny motyw domyślny (ciemny po przełączeniu). */
 :root{
   --primary:#8b5000;--on-primary:#fff;--primary-container:#ffdcbe;--on-primary-container:#2c1600;
@@ -420,6 +420,7 @@ dialog .field{width:100%;height:48px;font-size:16px}
 .pick-list{margin-top:12px}
 .pick-list .lrow{width:100%;border:0;border-bottom:1px solid var(--outline-variant);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .pick-list .lrow:hover{background:color-mix(in srgb,var(--on-surface) 6%,transparent)}
+.legal{margin:8px 4px 0;line-height:18px}
 </style>
 </head>
 <body>
@@ -427,8 +428,8 @@ dialog .field{width:100%;height:48px;font-size:16px}
   <div class="start-inner">
     <div class="start-head">
       <div class="brand-logo" id="start-logo"></div>
-      <div><h1 class="t-headline">Czytnik archiwum Gadu-Gadu</h1>
-        <div class="muted">Twoje stare rozmowy z GG 6 i GG 7 — z wyszukiwarką, statystykami i wspomnieniami</div></div>
+      <div><h1 class="t-headline">Czytnik starych archiwów GG</h1>
+        <div class="muted">Twoje rozmowy z Gadu-Gadu 6 i 7 — z wyszukiwarką, statystykami i wspomnieniami. Nieoficjalne narzędzie.</div></div>
     </div>
 
     <section class="card start-card" id="drop" aria-labelledby="open-title">
@@ -468,6 +469,11 @@ dialog .field{width:100%;height:48px;font-size:16px}
       <p>Archiwum zawiera tylko numery GG. Nazwy możesz nadać w czytniku (ołówek w nagłówku rozmowy) — zapamięta je ta przeglądarka.
         Jeśli obok <code>archives.dat</code> leży plik <code>kontakty.txt</code> z liniami <code>numer=nazwa</code> albo eksport listy kontaktów GG, czytnik użyje go automatycznie.</p>
     </details>
+
+    <p class="t-body-s muted legal">Nieoficjalny, darmowy program open source (licencja MIT), udostępniony „tak jak jest”, bez żadnych gwarancji.
+      Autor nie odpowiada za skutki jego używania. Projekt nie jest związany z właścicielem marki Gadu-Gadu, nie jest przez niego
+      wspierany ani zatwierdzony; nazwa Gadu-Gadu służy wyłącznie do wskazania, z jakimi plikami program współpracuje i należy do jej właściciela.
+      Otwieraj tylko własne archiwum — zawiera też wiadomości innych osób.</p>
   </div>
 </main>
 <div class="app" id="app" hidden>
@@ -475,7 +481,7 @@ dialog .field{width:100%;height:48px;font-size:16px}
   <button class="icon-btn only-mobile" id="menu-btn" aria-label="Menu"></button>
   <div class="brand">
     <div class="brand-logo" id="brand-logo"></div>
-    <div><h1>Archiwum Gadu-Gadu</h1><div class="t-body-s" id="stats-line"></div></div>
+    <div><h1>Archiwum GG</h1><div class="t-body-s" id="stats-line"></div></div>
   </div>
   <label class="search">
     <span id="search-icon"></span>
@@ -1475,7 +1481,7 @@ const START_ICONS = {
   folder: 'M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z',
   file: 'M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z',
   shield: 'M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z',
-  sun: 'M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.41 1.41 1.79-1.8-1.41-1.41-1.79 1.8z',
+  history: 'M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z',
   db: 'M12 3C7.58 3 4 4.79 4 7v10c0 2.21 3.59 4 8 4s8-1.79 8-4V7c0-2.21-3.58-4-8-4zm0 2c3.87 0 6 1.5 6 2s-2.13 2-6 2-6-1.5-6-2 2.13-2 6-2z',
 };
 const startIcon = name => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${START_ICONS[name]}"/></svg>`;
@@ -1487,7 +1493,7 @@ function readStore(key, def) {
 }
 
 document.documentElement.dataset.theme = readStore('motyw', 'light');
-startEl('start-logo').innerHTML = startIcon('sun');
+startEl('start-logo').innerHTML = startIcon('history');
 startEl('privacy-icon').innerHTML = startIcon('shield');
 startEl('pick-folder').innerHTML = startIcon('folder') + 'Wybierz folder';
 startEl('pick-file').innerHTML = startIcon('file') + 'Wybierz plik archives.dat';
@@ -1688,6 +1694,7 @@ const ICONS = {
   bolt: 'M7 2v11h3v9l7-12h-4l4-8z',
   moon: 'M9.5 2c-1.82 0-3.53.5-5 1.35 2.99 1.73 5 4.95 5 8.65s-2.01 6.92-5 8.65c1.47.85 3.18 1.35 5 1.35 5.52 0 10-4.48 10-10S15.02 2 9.5 2z',
   timer: 'M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61 1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z',
+  history: 'M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z',
   quote: 'M6 17h3l2-4V7H5v6h3zm8 0h3l2-4V7h-6v6h3z',
 };
 const icon = (name, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
@@ -3447,7 +3454,7 @@ $('#rail').addEventListener('click', e => {
 $('#menu-btn').innerHTML = icon('menu');
 $('#menu-btn').addEventListener('click', () => { document.body.classList.add('nav-open'); $('#scrim').hidden = false; });
 $('#scrim').addEventListener('click', () => { document.body.classList.remove('nav-open'); $('#scrim').hidden = true; });
-$('#brand-logo').innerHTML = icon('sun');
+$('#brand-logo').innerHTML = icon('history');
 $('#search-icon').innerHTML = icon('search');
 $('#q-clear').innerHTML = icon('close');
 {

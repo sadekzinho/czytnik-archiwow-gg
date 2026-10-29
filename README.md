@@ -1,6 +1,6 @@
-# Czytnik archiwum Gadu-Gadu
+# Czytnik starych archiwów GG (nieoficjalny)
 
-Przeglądarka starych rozmów z **Gadu-Gadu 6 i 7** (plik `archives.dat`). Wskazujesz folder, a czytnik pokazuje
+Nieoficjalna przeglądarka starych rozmów z **Gadu-Gadu 6 i 7** (plik `archives.dat`). Wskazujesz folder, a czytnik pokazuje
 wszystkie rozmowy z wyszukiwarką oraz statystyki, kalendarz urodzin wyłapanych z życzeń, ulubione słowa, emotki,
 muzykę i linki, które sobie wysyłaliście, galerię obrazków i grę „Kto to napisał?”.
 
@@ -54,6 +54,22 @@ Format `archives.dat` (nagłówek `RC03`) opisany jest w komentarzu na początku
 
 Nie wrzucaj do repozytorium własnych archiwów ani list kontaktów — `.gitignore` blokuje typowe nazwy tych plików.
 
+## Zastrzeżenia
+
+- **Projekt nieoficjalny.** Nie jest związany z właścicielem marki Gadu-Gadu, nie jest przez niego wspierany ani zatwierdzony.
+  „Gadu-Gadu” i „GG” to oznaczenia należące do ich właściciela; tutaj służą wyłącznie do wskazania, z jakimi plikami program współpracuje.
+  Projekt nie używa logo ani grafik Gadu-Gadu i nie zawiera żadnego kodu programu Gadu-Gadu.
+- **Format pliku** został odczytany na podstawie samych plików z historią rozmów, wyłącznie po to, by użytkownik mógł otworzyć własne dane.
+- **Bez gwarancji.** Program jest darmowy i udostępniony „tak jak jest”. Autor nie odpowiada za jakiekolwiek szkody wynikające z jego używania
+  (pełna treść w [LICENSE](LICENSE)). Program jedynie czyta pliki — mimo to przed użyciem warto mieć kopię archiwum.
+- **Dane osobowe.** Program nie przesyła ani nie przechowuje danych poza komputerem użytkownika, więc autor nie przetwarza niczyich danych.
+  Archiwum zawiera także wiadomości innych osób — otwieraj tylko własne archiwum i nie publikuj cudzych wiadomości bez ich zgody.
+  Za to, co robisz z treścią swojego archiwum, odpowiadasz Ty.
+
+Jeśli jesteś właścicielem praw i masz zastrzeżenia do projektu, załóż zgłoszenie (Issues) — odpowiem i wprowadzę zmiany.
+
 ## Licencja
 
-MIT — zob. [LICENSE](LICENSE). Projekt nie jest związany z właścicielem marki Gadu-Gadu.
+[MIT](LICENSE). W skrócie: możesz za darmo używać, kopiować i zmieniać ten program (także komercyjnie), pod warunkiem zachowania
+informacji o licencji. Program jest udostępniony bez żadnych gwarancji, a autor nie ponosi odpowiedzialności za skutki jego używania.
+Wiążąca jest angielska treść w pliku LICENSE.
