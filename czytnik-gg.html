@@ -757,8 +757,21 @@ function toBase64(bytes) {
 }
 const fromBase64 = s => Uint8Array.from(atob(s), ch => ch.charCodeAt(0));
 
+// Rozmowa we dwoje widziana oczami rozmówcy: on staje się właścicielem („Ty”, wiadomości po prawej),
+// a dotychczasowy właściciel — rozmówcą. Czas wysłania wiadomości „spoza sieci” dotyczy tylko odebranych,
+// więc po zamianie go pomijamy (dla nowych odebranych nie jest znany).
+function swapSides(me, conv) {
+  if (conv.k !== 'gg' || conv.u.length !== 1) return {me, conv};
+  const m = conv.m.map(([ts, who, text, ex]) => {
+    const f = ex && ex.f;
+    return f ? [ts, who ? 0 : 1, text, {f}] : [ts, who ? 0 : 1, text];
+  });
+  return {me: conv.u[0], conv: {k: 'gg', u: [me], m}};
+}
+
 // `conv` — rozmowa w postaci z buildData, `images` — Map klucz → {name, bytes} z loadArchive
-async function exportConversation(me, conv, images) {
+async function exportConversation(me, conv, images, swap = false) {
+  if (swap) ({me, conv} = swapSides(me, conv));
   const img = {};
   for (const m of conv.m) {
     for (const f of (m[3] && m[3].f) || []) {
@@ -1585,7 +1598,12 @@ startEl('privacy-icon').innerHTML = startIcon('shield');
 startEl('pick-folder').innerHTML = startIcon('folder') + 'Wybierz folder';
 startEl('pick-file').innerHTML = startIcon('file') + 'Wybierz plik archives.dat';
 startEl('open-other').innerHTML = startIcon('folder');
-startEl('open-other').addEventListener('click', () => location.reload());
+// znacznik w adresie: po przeładowaniu samodzielny czytnik pokaże ekran wyboru zamiast swojej rozmowy
+const PICK_OTHER = '#wybierz';
+startEl('open-other').addEventListener('click', () => {
+  history.replaceState(null, '', PICK_OTHER);
+  location.reload();
+});
 
 // ---- zbieranie plików: wpis = {path, file: () => Promise<File>} ----
 const baseName = p => p.split('/').pop();
@@ -1729,8 +1747,8 @@ window.addEventListener('drop', async e => {
   handleEntries(entries, roots.length ? roots.every(r => r.isFile) : true);
 });
 
-// samodzielny czytnik: od razu otwieramy osadzoną rozmowę
-if (embedded) {
+// samodzielny czytnik: od razu otwieramy osadzoną rozmowę — chyba że kliknięto „Otwórz inne archiwum”
+if (embedded && location.hash !== PICK_OTHER) {
   const bytes = fromBase64(embedded);
   openArchive({path: 'archive.dat', file: async () => new Blob([bytes])}, []);
 }
@@ -2092,7 +2110,7 @@ function convHeader(c) {
     <div class="head-text"><h2>${esc(title(c))}</h2><div class="supporting">${esc(parts.join(' · '))}</div></div>
     ${single && personOf.has(c.i) ? `<button class="icon-btn" data-person="${c.i}" title="Profil osoby" aria-label="Profil osoby">${icon('person')}</button>` : ''}
     ${single ? `<button class="icon-btn" data-act="book" title="Zrób książkę z tej rozmowy" aria-label="Książka z rozmowy">${icon('print')}</button>` : ''}
-    <button class="icon-btn" data-act="export-html" title="Zapisz czytnik z samą tą rozmową (jeden plik HTML, otwiera się od razu)" aria-label="Zapisz czytnik z tą rozmową">${icon('download')}</button>
+    <button class="icon-btn" data-act="export-html" title="Zapisz czytnik z samą tą rozmową dla rozmówcy (jeden plik HTML; on zobaczy ją po swojej stronie)" aria-label="Zapisz czytnik z tą rozmową">${icon('download')}</button>
     ${single ? `<button class="icon-btn" data-act="rename" title="Nadaj nazwę" aria-label="Nadaj nazwę">${icon('edit')}</button>` : ''}
   </header>`;
 }
@@ -2249,7 +2267,8 @@ function exportSuffix(c) {
 async function exportConv(c, btn) {
   btn.disabled = true;
   try {
-    const bytes = await exportConversation(ME, DATA.convs[c.i], DATA.imgRaw || new Map());
+    // we dwoje: plik pokazuje rozmowę oczami rozmówcy (on jest „Ty”, Ty jesteś jego rozmówcą)
+    const bytes = await exportConversation(ME, DATA.convs[c.i], DATA.imgRaw || new Map(), true);
     const blob = new Blob([standaloneHTML(bytes)], {type: 'text/html;charset=utf-8'});
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);

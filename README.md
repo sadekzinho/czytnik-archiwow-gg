@@ -29,6 +29,9 @@ Przycisk ze strzałką w nagłówku rozmowy zapisuje **cały czytnik z samą tą
 `czytnik-gg_<numer GG>.html`. Odbiorca klika go dwukrotnie i od razu widzi rozmowę; nie potrzebuje czytnika ani żadnego innego pliku.
 To nie jest archiwum Gadu-Gadu — program GG go nie odczyta.
 
+Rozmowa we dwoje jest zapisywana **z punktu widzenia rozmówcy**: to on jest w pliku „Ty” (wiadomości po prawej),
+a Ty jesteś jego rozmówcą. Konferencje i SMS-y zostają tak, jak je widzisz.
+
 Plik nie zawiera innych rozmów ani nazw nadanych kontaktom. Treść nie jest szyfrowana — przekazuj go tylko osobie, która może tę rozmowę czytać.
 
 ### Nazwy kontaktów

@@ -35,7 +35,12 @@ startEl('privacy-icon').innerHTML = startIcon('shield');
 startEl('pick-folder').innerHTML = startIcon('folder') + 'Wybierz folder';
 startEl('pick-file').innerHTML = startIcon('file') + 'Wybierz plik archives.dat';
 startEl('open-other').innerHTML = startIcon('folder');
-startEl('open-other').addEventListener('click', () => location.reload());
+// znacznik w adresie: po przeładowaniu samodzielny czytnik pokaże ekran wyboru zamiast swojej rozmowy
+const PICK_OTHER = '#wybierz';
+startEl('open-other').addEventListener('click', () => {
+  history.replaceState(null, '', PICK_OTHER);
+  location.reload();
+});
 
 // ---- zbieranie plików: wpis = {path, file: () => Promise<File>} ----
 const baseName = p => p.split('/').pop();
@@ -179,8 +184,8 @@ window.addEventListener('drop', async e => {
   handleEntries(entries, roots.length ? roots.every(r => r.isFile) : true);
 });
 
-// samodzielny czytnik: od razu otwieramy osadzoną rozmowę
-if (embedded) {
+// samodzielny czytnik: od razu otwieramy osadzoną rozmowę — chyba że kliknięto „Otwórz inne archiwum”
+if (embedded && location.hash !== PICK_OTHER) {
   const bytes = fromBase64(embedded);
   openArchive({path: 'archive.dat', file: async () => new Blob([bytes])}, []);
 }

@@ -59,7 +59,7 @@ function convHeader(c) {
     <div class="head-text"><h2>${esc(title(c))}</h2><div class="supporting">${esc(parts.join(' · '))}</div></div>
     ${single && personOf.has(c.i) ? `<button class="icon-btn" data-person="${c.i}" title="Profil osoby" aria-label="Profil osoby">${icon('person')}</button>` : ''}
     ${single ? `<button class="icon-btn" data-act="book" title="Zrób książkę z tej rozmowy" aria-label="Książka z rozmowy">${icon('print')}</button>` : ''}
-    <button class="icon-btn" data-act="export-html" title="Zapisz czytnik z samą tą rozmową (jeden plik HTML, otwiera się od razu)" aria-label="Zapisz czytnik z tą rozmową">${icon('download')}</button>
+    <button class="icon-btn" data-act="export-html" title="Zapisz czytnik z samą tą rozmową dla rozmówcy (jeden plik HTML; on zobaczy ją po swojej stronie)" aria-label="Zapisz czytnik z tą rozmową">${icon('download')}</button>
     ${single ? `<button class="icon-btn" data-act="rename" title="Nadaj nazwę" aria-label="Nadaj nazwę">${icon('edit')}</button>` : ''}
   </header>`;
 }
@@ -216,7 +216,8 @@ function exportSuffix(c) {
 async function exportConv(c, btn) {
   btn.disabled = true;
   try {
-    const bytes = await exportConversation(ME, DATA.convs[c.i], DATA.imgRaw || new Map());
+    // we dwoje: plik pokazuje rozmowę oczami rozmówcy (on jest „Ty”, Ty jesteś jego rozmówcą)
+    const bytes = await exportConversation(ME, DATA.convs[c.i], DATA.imgRaw || new Map(), true);
     const blob = new Blob([standaloneHTML(bytes)], {type: 'text/html;charset=utf-8'});
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);

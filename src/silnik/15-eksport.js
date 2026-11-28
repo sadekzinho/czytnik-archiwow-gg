@@ -20,8 +20,21 @@ function toBase64(bytes) {
 }
 const fromBase64 = s => Uint8Array.from(atob(s), ch => ch.charCodeAt(0));
 
+// Rozmowa we dwoje widziana oczami rozmówcy: on staje się właścicielem („Ty”, wiadomości po prawej),
+// a dotychczasowy właściciel — rozmówcą. Czas wysłania wiadomości „spoza sieci” dotyczy tylko odebranych,
+// więc po zamianie go pomijamy (dla nowych odebranych nie jest znany).
+function swapSides(me, conv) {
+  if (conv.k !== 'gg' || conv.u.length !== 1) return {me, conv};
+  const m = conv.m.map(([ts, who, text, ex]) => {
+    const f = ex && ex.f;
+    return f ? [ts, who ? 0 : 1, text, {f}] : [ts, who ? 0 : 1, text];
+  });
+  return {me: conv.u[0], conv: {k: 'gg', u: [me], m}};
+}
+
 // `conv` — rozmowa w postaci z buildData, `images` — Map klucz → {name, bytes} z loadArchive
-async function exportConversation(me, conv, images) {
+async function exportConversation(me, conv, images, swap = false) {
+  if (swap) ({me, conv} = swapSides(me, conv));
   const img = {};
   for (const m of conv.m) {
     for (const f of (m[3] && m[3].f) || []) {
