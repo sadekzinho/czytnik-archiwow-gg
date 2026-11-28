@@ -59,6 +59,7 @@ function convHeader(c) {
     <div class="head-text"><h2>${esc(title(c))}</h2><div class="supporting">${esc(parts.join(' · '))}</div></div>
     ${single && personOf.has(c.i) ? `<button class="icon-btn" data-person="${c.i}" title="Profil osoby" aria-label="Profil osoby">${icon('person')}</button>` : ''}
     ${single ? `<button class="icon-btn" data-act="book" title="Zrób książkę z tej rozmowy" aria-label="Książka z rozmowy">${icon('print')}</button>` : ''}
+    <button class="icon-btn" data-act="export-html" title="Zapisz czytnik z samą tą rozmową (jeden plik HTML, otwiera się od razu)" aria-label="Zapisz czytnik z tą rozmową">${icon('download')}</button>
     ${single ? `<button class="icon-btn" data-act="rename" title="Nadaj nazwę" aria-label="Nadaj nazwę">${icon('edit')}</button>` : ''}
   </header>`;
 }
@@ -168,6 +169,7 @@ registerView('rozmowy', 'Rozmowy', 'forum', {
       else if (act === 'results') showSearchResults();
       else if (act === 'rename') openRename(state.conv.u[0]);
       else if (act === 'book') openBook(state.conv.i);
+      else if (act === 'export-html') exportConv(state.conv, btn);
     });
     $('#export-names').addEventListener('click', exportNames);
     renderList();
@@ -204,4 +206,27 @@ function exportNames() {
   a.download = 'kontakty.txt';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ---- eksport jednej rozmowy: czytnik-gg_<numer>.html — cały czytnik z samą tą rozmową w środku ----
+function exportSuffix(c) {
+  if (c.k === 'gg') return c.u.join('_');
+  return 'sms_' + (c.n.replace(/[^\p{L}\p{N}+-]+/gu, '_').replace(/^_+|_+$/g, '') || 'rozmowa');
+}
+async function exportConv(c, btn) {
+  btn.disabled = true;
+  try {
+    const bytes = await exportConversation(ME, DATA.convs[c.i], DATA.imgRaw || new Map());
+    const blob = new Blob([standaloneHTML(bytes)], {type: 'text/html;charset=utf-8'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'czytnik-gg_' + exportSuffix(c) + '.html';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  } catch (err) {
+    console.error(err);
+    alert('Nie udało się zapisać rozmowy: ' + (err.message || err));
+  } finally {
+    btn.disabled = false;
+  }
 }

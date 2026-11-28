@@ -15,6 +15,20 @@ function readStore(key, def) {
   try { const v = localStorage.getItem('ggArchiwum.' + key); return v == null ? def : JSON.parse(v); } catch (e) { return def; }
 }
 
+// ---- samodzielny czytnik z jedną rozmową ----
+// Rozmowa wyeksportowana razem z czytnikiem siedzi w <script type="application/octet-stream" id="osadzona-rozmowa">
+// (base64 pliku CZGG). Przeglądarka nie wykonuje takiego elementu, tylko przechowuje tekst.
+const EMBED_ID = 'osadzona-rozmowa';
+const embeddedEl = startEl(EMBED_ID);
+const embedded = embeddedEl ? embeddedEl.textContent.trim() : '';
+if (embeddedEl) embeddedEl.remove();
+// kopia strony sprzed jakichkolwiek zmian — z niej powstaje samodzielny czytnik z jedną rozmową
+const PAGE_HTML = '<!doctype html>\n' + document.documentElement.outerHTML;
+function standaloneHTML(bytes) {
+  const tag = `<script type="application/octet-stream" id="${EMBED_ID}">${toBase64(bytes)}</scr` + 'ipt>';
+  return PAGE_HTML.replace(/<body[^>]*>/, m => m + '\n' + tag);
+}
+
 document.documentElement.dataset.theme = readStore('motyw', 'light');
 startEl('start-logo').innerHTML = startIcon('history');
 startEl('privacy-icon').innerHTML = startIcon('shield');
@@ -113,7 +127,7 @@ async function openArchive(entry, entries) {
     showProgress('Czytam archiwum');
     await tick();
     const file = await entry.file();
-    const loaded = loadArchive(new Uint8Array(await file.arrayBuffer()));
+    const loaded = await readArchive(new Uint8Array(await file.arrayBuffer()));
     const names = new Map();
     for (const e of entries.filter(e => isContacts(e.path) && near(e))) {
       for (const [u, n] of loadContacts(new Uint8Array(await (await e.file()).arrayBuffer()))) names.set(u, n);
@@ -164,3 +178,9 @@ window.addEventListener('drop', async e => {
   const entries = roots.length ? await fromDropEntries(roots) : fromFileList(e.dataTransfer.files);
   handleEntries(entries, roots.length ? roots.every(r => r.isFile) : true);
 });
+
+// samodzielny czytnik: od razu otwieramy osadzoną rozmowę
+if (embedded) {
+  const bytes = fromBase64(embedded);
+  openArchive({path: 'archive.dat', file: async () => new Blob([bytes])}, []);
+}
