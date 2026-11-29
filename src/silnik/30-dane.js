@@ -22,5 +22,6 @@ async function buildData(loaded, names, mem, imageUrl, step, labels = names) {
     img[key] = {n: name, d: mime ? imageUrl(bytes, mime) : null};
   }
   const x = await analyze(me, convs, labels, mem, step);
-  return {me, names: Object.fromEntries(names), convs: out, img, x};
+  // surowe obrazki zostają do eksportu pojedynczej rozmowy
+  return {me, names: Object.fromEntries(names), convs: out, img, imgRaw: images, x};
 }

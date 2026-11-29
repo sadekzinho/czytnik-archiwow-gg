@@ -23,6 +23,17 @@ użytkownika Windows (`Dane aplikacji` / `AppData`). Najprościej wskazać cały
 
 Nowsze wersje (GG 8 i późniejsze) zapisywały historię w innym formacie — tych czytnik nie obsługuje.
 
+### Udostępnianie jednej rozmowy
+
+Przycisk ze strzałką w nagłówku rozmowy zapisuje **cały czytnik z samą tą rozmową w środku** (z obrazkami) — jeden plik
+`czytnik-gg_<numer GG>.html`. Odbiorca klika go dwukrotnie i od razu widzi rozmowę; nie potrzebuje czytnika ani żadnego innego pliku.
+To nie jest archiwum Gadu-Gadu — program GG go nie odczyta.
+
+Rozmowa we dwoje jest zapisywana **z punktu widzenia rozmówcy**: to on jest w pliku „Ty” (wiadomości po prawej),
+a Ty jesteś jego rozmówcą. Konferencje i SMS-y zostają tak, jak je widzisz.
+
+Plik nie zawiera innych rozmów ani nazw nadanych kontaktom. Treść nie jest szyfrowana — przekazuj go tylko osobie, która może tę rozmowę czytać.
+
 ### Nazwy kontaktów
 
 Archiwum zawiera tylko numery GG. Nazwy nadajesz w czytniku (ołówek w nagłówku rozmowy) — zapamiętuje je
@@ -42,7 +53,7 @@ Twoja przeglądarka, a przycisk „Pobierz kontakty.txt” zapisze je do pliku. 
 
 ```
 src/index.html, src/style.css   strona i wygląd (Material Design 3)
-src/silnik/                     odczyt archives.dat i analizy — czysty JavaScript, bez dostępu do strony
+src/silnik/                     odczyt archives.dat, eksport rozmowy i analizy — czysty JavaScript, bez dostępu do strony
 src/start/                      ekran startowy: wybór folderu, postęp, błędy
 src/js/                         widoki aplikacji, uruchamiane po wczytaniu archiwum
 build.py                        skleja wszystko w jeden plik czytnik-gg.html

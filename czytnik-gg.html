@@ -735,6 +735,91 @@ function imageMime(b) {
   return null;
 }
 
+// ===== Eksport jednej rozmowy do pliku czytelnego tylko dla tego czytnika =====
+// Budowa pliku: "CZGG", bajt wersji (1), potem JSON (UTF-8) skompresowany gzipem:
+//   {me, conv: {k, u | n, m}, img: {klucz: [nazwa pliku, dane w base64]}}
+// `conv` ma zwartą postać z buildData: wiadomość = [czas, kto (0 = właściciel), treść, {s, f}?].
+// To nie jest format Gadu-Gadu — program GG takiego pliku nie otworzy; czytnik wczytuje go jak archiwum.
+
+const EXPORT_MAGIC = 'CZGG', EXPORT_VERSION = 1;
+
+const isExportFile = bytes => bytes.length > 5 && String.fromCharCode(...bytes.subarray(0, 4)) === EXPORT_MAGIC;
+
+async function gzipBytes(bytes, inflate) {
+  const stream = new Blob([bytes]).stream().pipeThrough(inflate ? new DecompressionStream('gzip') : new CompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+function toBase64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+const fromBase64 = s => Uint8Array.from(atob(s), ch => ch.charCodeAt(0));
+
+// Rozmowa we dwoje widziana oczami rozmówcy: on staje się właścicielem („Ty”, wiadomości po prawej),
+// a dotychczasowy właściciel — rozmówcą. Czas wysłania wiadomości „spoza sieci” dotyczy tylko odebranych,
+// więc po zamianie go pomijamy (dla nowych odebranych nie jest znany).
+function swapSides(me, conv) {
+  if (conv.k !== 'gg' || conv.u.length !== 1) return {me, conv};
+  const m = conv.m.map(([ts, who, text, ex]) => {
+    const f = ex && ex.f;
+    return f ? [ts, who ? 0 : 1, text, {f}] : [ts, who ? 0 : 1, text];
+  });
+  return {me: conv.u[0], conv: {k: 'gg', u: [me], m}};
+}
+
+// `conv` — rozmowa w postaci z buildData, `images` — Map klucz → {name, bytes} z loadArchive
+async function exportConversation(me, conv, images, swap = false) {
+  if (swap) ({me, conv} = swapSides(me, conv));
+  const img = {};
+  for (const m of conv.m) {
+    for (const f of (m[3] && m[3].f) || []) {
+      const key = f[2];
+      if (f[1] & 0x80 && images.has(key) && !img[key]) img[key] = [images.get(key).name, toBase64(images.get(key).bytes)];
+    }
+  }
+  const c = conv.k === 'gg' ? {k: 'gg', u: conv.u, m: conv.m} : {k: 'sms', n: conv.n, m: conv.m};
+  const json = new TextEncoder().encode(JSON.stringify({me, conv: c, img}));
+  const packed = await gzipBytes(json, false);
+  const out = new Uint8Array(5 + packed.length);
+  out.set([...EXPORT_MAGIC].map(ch => ch.charCodeAt(0)));
+  out[4] = EXPORT_VERSION;
+  out.set(packed, 5);
+  return out;
+}
+
+// Zwraca to samo co loadArchive, tylko z jedną rozmową.
+async function loadExport(bytes) {
+  if (bytes[4] !== EXPORT_VERSION) throw new ArchiveError('Ten plik z rozmową pochodzi z nowszej wersji czytnika. Pobierz aktualny czytnik i spróbuj ponownie.');
+  let d;
+  try { d = JSON.parse(new TextDecoder().decode(await gzipBytes(bytes.subarray(5), true))); }
+  catch (e) { throw new ArchiveError('Plik z wyeksportowaną rozmową jest uszkodzony.'); }
+  const {me, conv, img} = d;
+  if (!conv || !Array.isArray(conv.m) || !conv.m.length) throw new ArchiveError('Nie znaleziono żadnych wiadomości w pliku.');
+  const gg = conv.k === 'gg';
+  const msgs = conv.m.map(([ts, who, text, ex]) => ({
+    ts,
+    sender: gg && who ? conv.u[who - 1] : me,
+    recipients: gg ? (who ? [me] : conv.u.slice()) : [],
+    sent: (ex && ex.s) || ts,
+    text,
+    fmt: (ex && ex.f) || null,
+  }));
+  const images = new Map(Object.entries(img || {}).map(([key, [name, b64]]) => [key, {name, bytes: fromBase64(b64)}]));
+  return {
+    me,
+    convs: [{kind: conv.k, key: gg ? conv.u.slice() : conv.n, msgs}],
+    images,
+    nMsg: gg ? msgs.length : 0,
+    nSms: gg ? 0 : msgs.length,
+    skipped: 0,
+  };
+}
+
+// Archiwum GG albo plik z wyeksportowaną rozmową
+const readArchive = async bytes => isExportFile(bytes) ? loadExport(bytes) : loadArchive(bytes);
+
 // ===== Analizy archiwum: statystyki, ranking osób, słowa, język i emotki, muzyka, linki, galeria,
 // kalendarz, mapa znajomych oraz (opcjonalnie) wspomnienia z pliku wspomnienia.json =====
 // Odwołania do wiadomości mają postać [ci, k]: numer rozmowy i numer wiadomości w tej rozmowie.
@@ -1472,7 +1557,8 @@ async function buildData(loaded, names, mem, imageUrl, step, labels = names) {
     img[key] = {n: name, d: mime ? imageUrl(bytes, mime) : null};
   }
   const x = await analyze(me, convs, labels, mem, step);
-  return {me, names: Object.fromEntries(names), convs: out, img, x};
+  // surowe obrazki zostają do eksportu pojedynczej rozmowy
+  return {me, names: Object.fromEntries(names), convs: out, img, imgRaw: images, x};
 }
 
 // ===== Ekran startowy: wybór folderu lub pliku, odczyt i analiza archiwum =====
@@ -1492,13 +1578,32 @@ function readStore(key, def) {
   try { const v = localStorage.getItem('ggArchiwum.' + key); return v == null ? def : JSON.parse(v); } catch (e) { return def; }
 }
 
+// ---- samodzielny czytnik z jedną rozmową ----
+// Rozmowa wyeksportowana razem z czytnikiem siedzi w <script type="application/octet-stream" id="osadzona-rozmowa">
+// (base64 pliku CZGG). Przeglądarka nie wykonuje takiego elementu, tylko przechowuje tekst.
+const EMBED_ID = 'osadzona-rozmowa';
+const embeddedEl = startEl(EMBED_ID);
+const embedded = embeddedEl ? embeddedEl.textContent.trim() : '';
+if (embeddedEl) embeddedEl.remove();
+// kopia strony sprzed jakichkolwiek zmian — z niej powstaje samodzielny czytnik z jedną rozmową
+const PAGE_HTML = '<!doctype html>\n' + document.documentElement.outerHTML;
+function standaloneHTML(bytes) {
+  const tag = `<script type="application/octet-stream" id="${EMBED_ID}">${toBase64(bytes)}</scr` + 'ipt>';
+  return PAGE_HTML.replace(/<body[^>]*>/, m => m + '\n' + tag);
+}
+
 document.documentElement.dataset.theme = readStore('motyw', 'light');
 startEl('start-logo').innerHTML = startIcon('history');
 startEl('privacy-icon').innerHTML = startIcon('shield');
 startEl('pick-folder').innerHTML = startIcon('folder') + 'Wybierz folder';
 startEl('pick-file').innerHTML = startIcon('file') + 'Wybierz plik archives.dat';
 startEl('open-other').innerHTML = startIcon('folder');
-startEl('open-other').addEventListener('click', () => location.reload());
+// znacznik w adresie: po przeładowaniu samodzielny czytnik pokaże ekran wyboru zamiast swojej rozmowy
+const PICK_OTHER = '#wybierz';
+startEl('open-other').addEventListener('click', () => {
+  history.replaceState(null, '', PICK_OTHER);
+  location.reload();
+});
 
 // ---- zbieranie plików: wpis = {path, file: () => Promise<File>} ----
 const baseName = p => p.split('/').pop();
@@ -1590,7 +1695,7 @@ async function openArchive(entry, entries) {
     showProgress('Czytam archiwum');
     await tick();
     const file = await entry.file();
-    const loaded = loadArchive(new Uint8Array(await file.arrayBuffer()));
+    const loaded = await readArchive(new Uint8Array(await file.arrayBuffer()));
     const names = new Map();
     for (const e of entries.filter(e => isContacts(e.path) && near(e))) {
       for (const [u, n] of loadContacts(new Uint8Array(await (await e.file()).arrayBuffer()))) names.set(u, n);
@@ -1641,6 +1746,12 @@ window.addEventListener('drop', async e => {
   const entries = roots.length ? await fromDropEntries(roots) : fromFileList(e.dataTransfer.files);
   handleEntries(entries, roots.length ? roots.every(r => r.isFile) : true);
 });
+
+// samodzielny czytnik: od razu otwieramy osadzoną rozmowę — chyba że kliknięto „Otwórz inne archiwum”
+if (embedded && location.hash !== PICK_OTHER) {
+  const bytes = fromBase64(embedded);
+  openArchive({path: 'archive.dat', file: async () => new Blob([bytes])}, []);
+}
 
 function startApp(DATA) {
 // ===== Dane i narzędzia wspólne dla wszystkich widoków =====
@@ -1999,6 +2110,7 @@ function convHeader(c) {
     <div class="head-text"><h2>${esc(title(c))}</h2><div class="supporting">${esc(parts.join(' · '))}</div></div>
     ${single && personOf.has(c.i) ? `<button class="icon-btn" data-person="${c.i}" title="Profil osoby" aria-label="Profil osoby">${icon('person')}</button>` : ''}
     ${single ? `<button class="icon-btn" data-act="book" title="Zrób książkę z tej rozmowy" aria-label="Książka z rozmowy">${icon('print')}</button>` : ''}
+    <button class="icon-btn" data-act="export-html" title="Zapisz czytnik z samą tą rozmową dla rozmówcy (jeden plik HTML; on zobaczy ją po swojej stronie)" aria-label="Zapisz czytnik z tą rozmową">${icon('download')}</button>
     ${single ? `<button class="icon-btn" data-act="rename" title="Nadaj nazwę" aria-label="Nadaj nazwę">${icon('edit')}</button>` : ''}
   </header>`;
 }
@@ -2108,6 +2220,7 @@ registerView('rozmowy', 'Rozmowy', 'forum', {
       else if (act === 'results') showSearchResults();
       else if (act === 'rename') openRename(state.conv.u[0]);
       else if (act === 'book') openBook(state.conv.i);
+      else if (act === 'export-html') exportConv(state.conv, btn);
     });
     $('#export-names').addEventListener('click', exportNames);
     renderList();
@@ -2144,6 +2257,30 @@ function exportNames() {
   a.download = 'kontakty.txt';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ---- eksport jednej rozmowy: czytnik-gg_<numer>.html — cały czytnik z samą tą rozmową w środku ----
+function exportSuffix(c) {
+  if (c.k === 'gg') return c.u.join('_');
+  return 'sms_' + (c.n.replace(/[^\p{L}\p{N}+-]+/gu, '_').replace(/^_+|_+$/g, '') || 'rozmowa');
+}
+async function exportConv(c, btn) {
+  btn.disabled = true;
+  try {
+    // we dwoje: plik pokazuje rozmowę oczami rozmówcy (on jest „Ty”, Ty jesteś jego rozmówcą)
+    const bytes = await exportConversation(ME, DATA.convs[c.i], DATA.imgRaw || new Map(), true);
+    const blob = new Blob([standaloneHTML(bytes)], {type: 'text/html;charset=utf-8'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'czytnik-gg_' + exportSuffix(c) + '.html';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  } catch (err) {
+    console.error(err);
+    alert('Nie udało się zapisać rozmowy: ' + (err.message || err));
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 // ===== Szybka wyszukiwarka =====
